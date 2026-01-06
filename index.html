@@ -107,7 +107,7 @@
         <div class="predict">
             <h2 class="title2">Prediction</h2>
             <div class="result">
-                <i class="fa-solid fa-question-circle"></i> <!-- default icon ❓ -->
+                <i class="fa-solid fa-question-circle"></i> 
     <p class="prediction-text">Waiting...</p>
             </div>
 
@@ -222,9 +222,9 @@ function addressAutocomplete(inputId, containerId, latInputId, lngInputId) {
 addressAutocomplete("location", "autocomplete-container-location", "location_lat", "location_lng");
 addressAutocomplete("destination", "autocomplete-container-destination", "destination_lat", "destination_lng");
 
-// ---------------------
+
 // Confidence Chart
-// ---------------------
+
 const centerTextPlugin = {
     id: 'centerText',
     beforeDraw: (chart) => {
@@ -279,14 +279,14 @@ const confidenceChart = new Chart(ctxConfidence, {
     plugins: [centerTextPlugin]
 });
 
-// ---------------------
+
 // Factors Chart
-// ---------------------
+
 const ctxFactors = document.getElementById('factorsChart').getContext('2d');
 const factorsChart = new Chart(ctxFactors, {
     type: 'bar',
     data: {
-        labels: [],       // start empty
+        labels: [],     
         datasets: [{
             label: 'Feature Importance',
             data: [],
@@ -301,7 +301,17 @@ const factorsChart = new Chart(ctxFactors, {
         maintainAspectRatio: false,
         plugins: {
             legend: { display: false },
-            tooltip: { enabled: false },
+            tooltip: {
+        enabled: true,
+        callbacks: {
+            title: (tooltipItems) => {
+                return tooltipItems[0].label;
+            },
+            label: (tooltipItem) => {
+                return `Importance: ${tooltipItem.raw}`;
+            }
+        }
+    },
             datalabels: {
                 color: '#ffffff',
                 anchor: 'center',
@@ -318,9 +328,9 @@ const factorsChart = new Chart(ctxFactors, {
     plugins: [ChartDataLabels]
 });
 
-// ---------------------
+
 // CO₂ Emission Chart
-// ---------------------
+
 const ctxCO2 = document.getElementById('co2Chart').getContext('2d');
 
 const co2Modes = ['Walking', 'Cycling', 'Public Bus', 'Car Passenger', 'Car Driver'];
@@ -332,7 +342,7 @@ const co2Chart = new Chart(ctxCO2, {
         labels: co2Modes,
         datasets: [{
             label: 'CO₂ Emissions (grams per trip)',
-            data: co2Values, // ✔️ now empty
+            data: co2Values, 
             backgroundColor: co2Modes.map(() => '#E69F00'),
             borderRadius: 10
         }]
@@ -355,7 +365,7 @@ const co2Chart = new Chart(ctxCO2, {
         }
     }
 });
-// Resize CO₂ chart when container becomes visible or expands
+
 const co2Container = document.querySelector('.co2');
 
 const observer = new ResizeObserver(() => {
@@ -365,9 +375,9 @@ const observer = new ResizeObserver(() => {
 observer.observe(co2Container);
 
 
-// ---------------------
+
 // Form Submit & Prediction
-// ---------------------
+
 const tripForm = document.getElementById('trip-form');
 tripForm.addEventListener('submit', async function(event) {
     event.preventDefault();
@@ -406,14 +416,14 @@ tripForm.addEventListener('submit', async function(event) {
 
         const result = await response.json();
 
-        // --- Update Prediction Text & Icon ---
+        
        const predictionText = document.querySelector('.prediction-text');
 const predictionIcon = document.querySelector('.result i');
 
-// Set prediction text
+
 predictionText.textContent = result.prediction;
 
-// Map prediction names (case-insensitive & partial match) to FA6 icons
+
 const iconMap = [
     { keywords: ['walk', 'pedestrian'], icon: 'fa-person-walking' },
     { keywords: ['bicycle', 'bike'], icon: 'fa-bicycle' },
@@ -422,9 +432,9 @@ const iconMap = [
     
 ];
 
-// Find matching icon
+
 const pred = result.prediction.toLowerCase();
-let faClass = 'fa-question-circle'; // default
+let faClass = 'fa-question-circle'; 
 
 for (const entry of iconMap) {
     if (entry.keywords.some(k => pred.includes(k))) {
@@ -433,9 +443,9 @@ for (const entry of iconMap) {
     }
 }
 
-// Update the icon element
+
 predictionIcon.className = `fa-solid ${faClass}`;
-// --- Show / Hide Healthy Choice box ---
+
 const healthyBox = document.querySelector('.health');
 const predMode = result.prediction.toLowerCase();
 
@@ -445,18 +455,18 @@ if (predMode.includes('walk') || predMode.includes('bicycle') || predMode.includ
     healthyBox.style.display = 'none';
 }
 
-        // --- Update Confidence Chart ---
+        
         confidenceChart.data.labels = result.confidence.labels;
         confidenceChart.data.datasets[0].data = result.confidence.probabilities;
         confidenceChart.update();
 
-        // --- Highlight predicted mode in CO2 Chart ---
+      
 co2Chart.data.datasets[0].backgroundColor = co2Modes.map(mode =>
     result.prediction.toLowerCase().includes(mode.toLowerCase()) ? '#D55E00' : '#E69F00'
 );
 co2Chart.update();
 
-        // --- Update Custom Legend ---
+    
         const legendContainer = document.getElementById('custom-legend');
         legendContainer.innerHTML = result.confidence.labels.map((label, i) => {
             const value = result.confidence.probabilities[i];
@@ -469,9 +479,9 @@ co2Chart.update();
             `;
         }).join('');
 
-        // --- Update Factors Chart ---
+        
         const factorLabels = ['Distance', 'Duration', 'Wind', 'Rain', 'Temperature', 'Purpose'];
-// Map backend importances to these labels
+
 const importanceMap = {};
 result.factors.forEach(f => {
     const key = f.feature.toLowerCase();
@@ -483,7 +493,7 @@ result.factors.forEach(f => {
     else if (key.includes('purpose')) importanceMap['Purpose'] = f.importance;
 });
 
-// Default to 0 if not found
+
 const factorValues = factorLabels.map(label => importanceMap[label] || 0);
 
 factorsChart.data.labels = factorLabels;

@@ -12,9 +12,9 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.impute import SimpleImputer
 from sklearn.preprocessing import LabelEncoder
 
-# ======================================================
-#                       CONFIG
-# ======================================================
+
+# CONFIG
+
 TRIPS_FILE = "C:/Users/Elitebook/Desktop/dashboard/trips_with_coordinates.xlsx"
 
 BASE_URL_WEATHER_ARCHIVE = "https://archive-api.open-meteo.com/v1/archive"
@@ -22,22 +22,22 @@ BASE_URL_WEATHER_CURRENT = "https://api.open-meteo.com/v1/forecast"
 
 VALID_MODES = ["Car driver", "Car passenger", "Walking", "Public bus", "Bicycle"]
 
-# ======================================================
-#          FEASIBILITY & WEATHER CONSTRAINTS
-# ======================================================
-MAX_WALK_DIST_KM = 5.0
+
+#  FEASIBILITY & WEATHER CONSTRAINTS
+=
+MAX_WALK_DIST_KM = 3.0
 MAX_WALK_TIME_MIN = 45.0
 MAX_BIKE_DIST_KM = 20.0
 
 HEAVY_RAIN_CODES = {55, 63, 65, 82}
 LIGHT_RAIN_CODES = {51, 53, 61, 80}
 
-# ======================================================
-#          PERSONALISATION PARAMETERS
-# ======================================================
-ALPHA = 0.4   # eco weight
-BETA = 0.3    # time-sensitive weight
-GAMMA = 1.0   # penalty weight
+
+#  PERSONALISATION PARAMETERS
+
+ALPHA = 0.4
+BETA = 0.3
+GAMMA = 1.0
 
 MODE_ATTRIBUTES = {
     "Walking":        {"em": 1.0, "tm": 0.2, "car": 0, "bike": 0},
@@ -47,9 +47,9 @@ MODE_ATTRIBUTES = {
     "Car driver":     {"em": 0.1, "tm": 1.0, "car": 1, "bike": 0},
 }
 
-# ======================================================
-#          CO₂ EMISSIONS
-# ======================================================
+
+#    CO₂ EMISSIONS
+
 EMISSION_FACTORS_G_PER_KM = {
     "Walking": 0.0,
     "Cycling": 0.0,
@@ -58,9 +58,9 @@ EMISSION_FACTORS_G_PER_KM = {
     "Car Driver": 240.0
 }
 
-# ======================================================
-#                FLASK APP INIT
-# ======================================================
+
+#    FLASK APP INIT
+
 app = Flask(__name__)
 CORS(app)
 
@@ -70,9 +70,19 @@ imputer = None
 model = None
 model_features = None
 
-# ======================================================
-#                    UTILITIES
-# ======================================================
+
+#   HELPERS
+
+def get_flag(data: dict, keys, default="no") -> str:
+    """Return the first found key's string value lowercased, else default."""
+    for k in keys:
+        if k in data and data[k] is not None:
+            return str(data[k]).strip().lower()
+    return str(default).strip().lower()
+
+
+#   UTILITIES
+
 def haversine_km(lat1, lon1, lat2, lon2):
     R = 6371.0
     lat1, lon1, lat2, lon2 = map(np.radians, [lat1, lon1, lat2, lon2])
@@ -126,13 +136,13 @@ def get_current_weather(lat, lon):
         pass
     return 20.0, 5.0, 0
 
-# ======================================================
-#                  TRAINING PIPELINE
-# ======================================================
+
+#   TRAINING PIPELINE
+
 def startup_pipeline():
     global le_mode, le_purpose, imputer, model, model_features
 
-    print("📂 Loading dataset...")
+  
     df = pd.read_excel(TRIPS_FILE)
     df = df[df["MAINMODE"].isin(VALID_MODES)].reset_index(drop=True)
 
@@ -145,7 +155,7 @@ def startup_pipeline():
         hour = int(row.STARTIME // 60) if not pd.isna(row.STARTIME) else 12
         return get_weather_archive(row.orig_latitude, row.orig_longitude, row.date.date(), hour)
 
-    print("🌤 Fetching historical weather (same as original)...")
+ 
     rows = list(df.itertuples(index=False))
     df["temp"], df["precip"], df["wind"], df["weather_code"] = zip(
         *ThreadPoolExecutor(max_workers=10).map(fetch_weather, rows)
@@ -187,30 +197,31 @@ def startup_pipeline():
 
 startup_pipeline()
 
-# ======================================================
-#                     PREDICT
-# ======================================================
+
+#   PREDICT
+
 @app.route("/predict", methods=["POST"])
 def predict():
     try:
-        data = request.json
+        data = request.json or {}
 
         origin_lat = float(data["origin_lat"])
         origin_lng = float(data["origin_lng"])
         dest_lat = float(data["dest_lat"])
         dest_lng = float(data["dest_lng"])
 
-        eco = data.get("eco_friendly", "no").lower()
-        time_pref = data.get("timesensitive", "no").lower()
-        car = data.get("car", "no").lower()
-        bike = data.get("bike", "no").lower()
+   
+        eco = get_flag(data, ["eco_friendly", "eco-friendly", "ecoFriendly", "eco"], "no")
+        time_pref = get_flag(data, ["timesensitive", "time_sensitive", "time-sensitive", "timeSensitive"], "no")
+        car = get_flag(data, ["car"], "no")
+        bike = get_flag(data, ["bike"], "no")
 
         dt = datetime.strptime(f"{data['date']} {data['time']}", "%Y-%m-%d %H:%M")
 
         cumdist = haversine_km(origin_lat, origin_lng, dest_lat, dest_lng)
         duration = (cumdist / 30) * 60
 
-        # -------- Weather (dynamic)
+        
         if dt.date() < datetime.now().date():
             temp, precip, wind, weather_code = get_weather_archive(
                 origin_lat, origin_lng, dt.date(), dt.hour
@@ -235,7 +246,6 @@ def predict():
         proba = model.predict_proba(X_row)[0]
         modes = le_mode.inverse_transform(model.classes_)
 
-        # User flags → weights
         Weco = 1 if eco == "yes" else 0
         Wtime = 1 if time_pref == "yes" else 0
         Wcar = 1 if car == "yes" else 0
@@ -246,7 +256,7 @@ def predict():
         for i, m in enumerate(modes):
             a = MODE_ATTRIBUTES[m]
 
-            # ---------- HARD AVAILABILITY ----------
+          
             if Wcar == 0 and m in ["Car driver", "Car passenger"]:
                 utilities.append(0.0)
                 continue
@@ -254,7 +264,7 @@ def predict():
                 utilities.append(0.0)
                 continue
 
-            # ---------- HARD FEASIBILITY ----------
+          
             if m == "Walking" and (cumdist > MAX_WALK_DIST_KM or duration > MAX_WALK_TIME_MIN):
                 utilities.append(0.0)
                 continue
@@ -262,7 +272,6 @@ def predict():
                 utilities.append(0.0)
                 continue
 
-            # ---------- BASE UTILITY + PERSONALISATION ----------
             penalty = (1 - Wcar) * a["car"] + (1 - Wbike) * a["bike"]
 
             Um = proba[i] * (
@@ -272,7 +281,7 @@ def predict():
                 - GAMMA * penalty
             )
 
-            # ---------- SOFT WEATHER EFFECTS ----------
+          
             if weather_code in HEAVY_RAIN_CODES and m in ["Walking", "Bicycle"]:
                 Um *= 0.3
             elif weather_code in LIGHT_RAIN_CODES and m in ["Walking", "Bicycle"]:
@@ -285,9 +294,7 @@ def predict():
             utilities = np.ones_like(utilities, dtype=float)
         utilities /= utilities.sum()
 
-        # ---------- EXTRA TIME-SENSITIVE RULE ----------
-        # If user is time-sensitive and distance is "far" (>3km)
-        # and there is a faster mode, suppress walking so faster wins.
+        
         if Wtime == 1:
             idx_by_mode = {m: i for i, m in enumerate(modes)}
             walking_idx = idx_by_mode.get("Walking")
@@ -305,32 +312,96 @@ def predict():
                 else:
                     utilities /= utilities.sum()
 
-        # ---------- RANKING ----------
+     
+      
+      
+        if Weco == 1:
+            idx_cd = idx_cp = idx_bus = idx_bike = idx_walk = None
+            eco_idxs = []
+
+            for i, m in enumerate(modes):
+                if m == "Car driver":
+                    idx_cd = i
+                elif m == "Car passenger":
+                    idx_cp = i
+                elif m == "Public bus":
+                    idx_bus = i
+                elif m == "Bicycle":
+                    idx_bike = i
+                elif m == "Walking":
+                    idx_walk = i
+
+                if m in ["Walking", "Bicycle", "Public bus"]:
+                    eco_idxs.append(i)
+
+          
+            if eco_idxs and float(np.sum(utilities[eco_idxs])) <= 0 and idx_bus is not None:
+                utilities[idx_bus] = max(utilities[idx_bus], 0.05)
+
+        
+            CAP_CAR_DRIVER = 0.10
+            CAP_CAR_PASSENGER = 0.25
+
+            remove = 0.0
+            if idx_cd is not None and utilities[idx_cd] > CAP_CAR_DRIVER:
+                remove += (utilities[idx_cd] - CAP_CAR_DRIVER)
+                utilities[idx_cd] = CAP_CAR_DRIVER
+
+            if idx_cp is not None and utilities[idx_cp] > CAP_CAR_PASSENGER:
+                remove += (utilities[idx_cp] - CAP_CAR_PASSENGER)
+                utilities[idx_cp] = CAP_CAR_PASSENGER
+
+      
+            if remove > 0 and eco_idxs:
+                eco_sum = float(np.sum(utilities[eco_idxs]))
+                if eco_sum <= 0:
+                    if idx_bus is not None:
+                        utilities[idx_bus] += remove
+                else:
+                    for i in eco_idxs:
+                        utilities[i] += remove * (utilities[i] / eco_sum)
+
+      
+            if utilities.sum() == 0:
+                utilities = np.ones_like(utilities, dtype=float)
+            utilities /= utilities.sum()
+
+         
+            def ensure_geq(a_idx, b_idx):
+                if a_idx is None or b_idx is None:
+                    return
+                if utilities[a_idx] <= 0 or utilities[b_idx] <= 0:
+                    return
+                if utilities[a_idx] < utilities[b_idx]:
+                    utilities[a_idx], utilities[b_idx] = utilities[b_idx], utilities[a_idx]
+
+            ensure_geq(idx_bike, idx_bus)
+            ensure_geq(idx_bus, idx_cp)
+            ensure_geq(idx_cp, idx_cd)
+
+          
+            if utilities.sum() == 0:
+                utilities = np.ones_like(utilities, dtype=float)
+            utilities /= utilities.sum()
+
+     
         ranked_indices = list(np.argsort(utilities)[::-1])
-
-        # If eco-friendly, reorder according to eco priority
-        if eco == "yes":
-            priority_order = ["Walking", "Bicycle", "Public bus", "Car passenger", "Car driver"]
-            priority_map = {mode: idx for idx, mode in enumerate(priority_order)}
-
-            ranked_indices.sort(
-                key=lambda idx: (
-                    priority_map.get(modes[idx], len(priority_order)),
-                    -utilities[idx]
-                )
-            )
-
-        # top-3 for donut
         order = ranked_indices[:3]
 
-        # final prediction = first in ranked order
         prediction = modes[order[0]]
 
-        # ---------- LOCAL FEATURE IMPORTANCE (Option 2) ----------
+
+        if Weco == 1 and prediction == "Car driver":
+            for idx in order[1:]:
+                if modes[idx] != "Car driver":
+                    prediction = modes[idx]
+                    break
+
+        
         base_max = proba.max()
         local_factors = []
-
         n_features = X_row.shape[1]
+
         for i in range(n_features):
             Xp = X_row.copy()
             Xp[0, i] += 0.05 * (abs(Xp[0, i]) + 1e-3)
@@ -342,13 +413,8 @@ def predict():
                     "importance": round(impact * 100, 2)
                 })
 
-        local_factors = sorted(
-            local_factors,
-            key=lambda x: x["importance"],
-            reverse=True
-        )[:6]
+        local_factors = sorted(local_factors, key=lambda x: x["importance"], reverse=True)[:6]
 
-        # ---------- CO₂ ----------
         co2 = {
             "Walking": round(EMISSION_FACTORS_G_PER_KM["Walking"] * cumdist, 1),
             "Cycling": round(EMISSION_FACTORS_G_PER_KM["Cycling"] * cumdist, 1),
@@ -366,15 +432,16 @@ def predict():
             "distance_km": round(cumdist, 2),
             "duration_min": round(duration, 1),
             "factors": local_factors,
-            "co2": co2
+            "co2": co2,
+            "debug_flags": {"eco": eco, "timesensitive": time_pref, "car": car, "bike": bike}
         })
 
     except Exception as e:
         traceback.print_exc()
         return jsonify({"error": str(e)}), 500
 
-# ======================================================
-#                     RUN
-# ======================================================
+
+#  RUN
+
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=5000, debug=True, use_reloader=False)

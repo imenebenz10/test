@@ -17,7 +17,7 @@ body {
     padding: 2rem;
     max-width: 90%;
     margin: auto;
-    /* box-shadow: 0 10px 25px rgba(0,0,0,0.1); */
+    
 }
 
 .title {
@@ -131,18 +131,7 @@ body {
     gap: 1rem;
 }
 
-/* .vis > div { 
-    
-    min-height: 150px;
-    padding: 1rem;
-    text-align: center;
-    border-radius: 15px;
-    font-weight: bold;
-    color: #4b5563;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-} */
+
 .pie { 
     background-color: white;
 }
@@ -170,13 +159,12 @@ body {
 .health{
        min-height: 150px;
     padding: 1rem;
-    /* text-align: center; */
+   
     border-radius: 15px;
     font-weight: bold;
     color: #4b5563;
     display: none;
-    /* align-items: center;
-    justify-content: center; */
+  
 }
 .pie{
       min-height: 150px;
@@ -201,28 +189,27 @@ body {
 .disability{
       min-height: 150px;
     padding: 1rem;
-    /* text-align: center; */
+  
     border-radius: 15px;
     font-weight: bold;
     color: #4b5563;
     display: flex;
-    /* align-items: center;
-    justify-content: center; */
+    
 }
 
 
 #trip-form {
     display: grid;
-    grid-template-columns: auto 1fr; /* shrink label column to content */
-    row-gap: 1.2rem;
-    column-gap: 0.8rem; /* 👈 small gap between label and input */
+    grid-template-columns: auto 1fr; 
+    column-gap: 0.8rem; 
     align-items: center;
+     row-gap: 1.2rem;
 }
 
 .location  {
-    justify-self: end; /* align labels to the right edge */
+    justify-self: end; 
     
-    margin-right: 0; /* no extra margin */
+    margin-right: 0; 
 }
 #trip-form label{
 font-size: 16px;
@@ -245,16 +232,16 @@ font-size: 16px;
     font-size: 15px;
 }
 
-/* divider line with breathing room */
+
 .divider {
     grid-column: 1 / -1;
     height: 2px;
     background-color: black;
-    margin: 1.2rem 0;  /* space above and below divider */
+    margin: 1.2rem 0;  
     border-radius: 20px;
 }
 
-/* center and add space for predict button */
+
 .predictbutton {
     grid-column: 1 / -1;
     display: flex;
@@ -294,17 +281,17 @@ font-size: 16px;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            gap: 1rem; /* Space between icon and text */
+            gap: 1rem; 
         }
 
-        /* 3. Style the icon itself (this targets the <i> tag) */
+        
         .result i {
-            /* THE FIX: You can change this value to make the icon bigger or smaller */
-            font-size: 72px;      /* Makes the icon larger */
-            color: #2563EB;      /* A nice blue color */
+           
+            font-size: 72px;      
+            color: #2563EB;      
         }
 
-        /* Style the prediction text */
+        
         .result .prediction-text {
             font-size: 38px;
             font-weight: bold;
@@ -387,7 +374,7 @@ font-size: 16px;
     font-weight: 700;
     font-family: sans-serif;
     margin-top: 0;
-    /* margin-bottom: 30px; */
+    
     color: rgb(14, 80, 172);
     margin-left: 2rem;
 }
@@ -409,7 +396,7 @@ font-size: 16px;
     font-weight: 700;
     font-family: sans-serif;
     margin-top: 0;
-    /* margin-bottom: 30px; */
+   
     color: #0a662a;
     margin-left: 2rem;
 }
@@ -447,8 +434,8 @@ font-size: 16px;
 }
 .custom-legend{
     display: flex;
-    justify-content: center; /* centers horizontally */
-    gap: 20px;              /* space between items */
+    justify-content: center; 
+    gap: 20px;             
     margin-top: 15px;
     font-family: Inter, sans-serif;
     font-size: 14px;
@@ -460,7 +447,7 @@ font-size: 16px;
 }
 .co2 .bar-chart {
     width: 100%;
-    height: 300px; /* adjust height if you want */
+    height: 300px; 
 }
 
 #co2Chart {
@@ -468,13 +455,16 @@ font-size: 16px;
     height: 100% !important;
 }
 
-
+label[for="Comfort"],
+#comfort {
+    display: none;
+}
 
 
 
 @media (max-width: 600px) {
     #trip-form {
-        grid-template-columns: 1fr; /* stack labels and inputs */
+        grid-template-columns: 1fr; 
     }
     #trip-form label {
         justify-self: start;
